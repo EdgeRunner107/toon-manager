@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weflab 데이터 관리자</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{--bg:#f3f5f8;--panel:#fff;--line:#dce1e8;--text:#19202a;--muted:#687385;--primary:#315efb;--danger:#d93939;--success:#12805c;--warning:#a15c00;--shadow:0 10px 30px rgba(21,31,46,.08)}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,"Noto Sans KR",Arial,sans-serif}
+    button,input,select,textarea{font:inherit} button{cursor:pointer}
+    .app{max-width:1680px;margin:auto;padding:22px}.header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+    h1{font-size:26px;margin:0}.subtitle{color:var(--muted);font-size:13px;margin-top:5px}.status{display:flex;align-items:center;gap:8px;font-size:13px}.dot{width:10px;height:10px;border-radius:50%;background:#9ca5b3}.dot.on{background:var(--success);box-shadow:0 0 0 4px rgba(18,128,92,.12)}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+    .config{padding:16px;margin-bottom:16px;display:grid;grid-template-columns:2fr 2fr 1fr 1fr 1fr auto;gap:10px;align-items:end}
+    label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:#fff;color:var(--text);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(49,94,251,.1)}
+    .btn{border:0;border-radius:9px;padding:10px 14px;font-weight:700;background:#e9edf3;color:#263142}.btn:hover{filter:brightness(.98)}.btn.primary{background:var(--primary);color:#fff}.btn.danger{background:#ffe8e8;color:var(--danger)}.btn.success{background:#e3f5ee;color:var(--success)}.btn.rank-minus{background:#fff0f0;color:#c62828;border:1px solid #ffcaca}.btn.rank-restore{background:#e8f5ee;color:#087653;border:1px solid #bfe4d2}.btn.small{padding:6px 9px;font-size:12px}.btn:disabled{opacity:.45;cursor:not-allowed}
+     .tabs{display:none}.section{display:block!important;margin-bottom:18px}.section-title{padding:16px 15px 0;font-size:18px;font-weight:900}.tag-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:260px}.tag-chip{border:1px solid #cfd7e4;background:#f6f8fc;color:#354155;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:800}.tag-chip:hover{border-color:var(--primary);color:var(--primary)}.tag-add{border:1px dashed #9aa7b8;background:#fff;color:#566173;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:800}.tag-add:hover{border-color:var(--primary);color:var(--primary)}
+    .section{display:block}.section.active{display:block}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line)}.toolbar-left,.toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.search{min-width:260px;border:1px solid var(--line);border-radius:9px;padding:9px 11px}.summary{font-size:13px;color:var(--muted)}.realtime-box{display:flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#fff}.realtime-box select{border:0;background:transparent;outline:none;color:var(--text);font-weight:700}.realtime-state{font-size:12px;font-weight:800;color:var(--muted)}.realtime-state.on{color:var(--success)}
+    .table-wrap{overflow:auto;max-height:calc(100vh - 300px)}table{width:100%;border-collapse:separate;border-spacing:0;min-width:1100px}th,td{padding:10px 11px;border-bottom:1px solid #edf0f4;text-align:left;font-size:13px;vertical-align:middle}th{position:sticky;top:0;background:#f9fafc;z-index:2;color:#586376;font-size:12px;white-space:nowrap}tr:hover td{background:#fafbff}.num{text-align:right;font-variant-numeric:tabular-nums}.nowrap{white-space:nowrap}.text-cell{max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{display:inline-flex;padding:4px 7px;border-radius:999px;font-size:11px;font-weight:800;background:#eef1f6;color:#566173}.badge.auto{background:#e7f1ff;color:#245fc0}.badge.manual{background:#fff0da;color:#985700}.badge.unmatched{background:#ffe8e8;color:#b72d2d}.badge.active{background:#e2f6ed;color:#087653}.badge.inactive{background:#eceff3;color:#66717f}.actions{display:flex;gap:5px;white-space:nowrap}
+    .empty{padding:54px;text-align:center;color:var(--muted)}.loading{padding:54px;text-align:center;color:var(--muted)}
+    .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(16,24,38,.5);z-index:50;align-items:center;justify-content:center;padding:20px}.modal-backdrop.open{display:flex}.modal{width:min(720px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.24)}.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}.modal-head h2{margin:0;font-size:19px}.modal-body{padding:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-grid .full{grid-column:1/-1}.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;border-top:1px solid var(--line)}
+    .toast-wrap{position:fixed;right:20px;bottom:20px;z-index:100;display:flex;flex-direction:column;gap:8px}.toast{min-width:260px;max-width:430px;padding:12px 14px;border-radius:10px;background:#202a39;color:#fff;box-shadow:var(--shadow);font-size:13px}.toast.error{background:#b62e2e}.toast.success{background:#087653}.help{font-size:12px;color:var(--muted);line-height:1.5}.danger-zone{border:1px solid #ffd1d1;background:#fff8f8;padding:12px;border-radius:10px;color:#8c3131;font-size:12px}
+    @media(max-width:1100px){.config{grid-template-columns:1fr 1fr}.config .connect{grid-column:1/-1}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.header{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div><h1>Weflab 데이터 관리자</h1><div class="subtitle">후원 데이터 · 플레이어 · 태그 통합 관리</div></div>
+    <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">연결 안 됨</span></div>
+  </div>
+
+  <div class="card config">
+    <div class="field"><label>Supabase URL</label><input id="supabaseUrl" placeholder="https://xxxxx.supabase.co" /></div>
+    <div class="field"><label>Supabase Anon Key</label><input id="supabaseKey" type="password" placeholder="anon public key" /></div>
+    <div class="field"><label>후원 테이블</label><input id="donationTable" value="weflab_donations" /></div>
+    <div class="field"><label>플레이어 테이블</label><input id="playerTable" value="weflab_players" /></div>
+    <div class="field"><label>태그 테이블</label><input id="tagTable" value="weflab_player_tags" /></div>
+    <button id="connectBtn" class="btn primary connect">연결 및 불러오기</button>
+  </div>
+
+  <section id="players" class="card section active">
+    <div class="section-title">플레이어 · 태그 관리</div>
+    <div class="toolbar"><div class="toolbar-left"><input id="playerSearch" class="search" placeholder="플레이어 또는 태그 검색" /><button class="btn" onclick="loadPlayersAndTags()">새로고침</button></div><div class="toolbar-right"><span id="playerSummary" class="summary">0명</span><button class="btn primary" onclick="openPlayerModal()">플레이어 추가</button></div></div>
+    <div class="table-wrap"><table style="min-width:1050px"><thead><tr><th>ID</th><th>플레이어 이름</th><th>태그 버튼</th><th>상태</th><th class="num">정렬 순서</th><th>생성일</th><th>작업</th></tr></thead><tbody id="playerBody"></tbody></table></div>
+  </section>
+
+  <section id="donations" class="card section active">
+    <div class="section-title">후원 데이터</div>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <input id="donationSearch" class="search" placeholder="금액, 플레이어, 태그, 원문 검색" />
+        <select id="donationLimit" class="search" style="min-width:110px">
+          <option>100</option><option selected>300</option><option>500</option><option>1000</option><option>3000</option>
+        </select>
+        <button class="btn" onclick="manualRefresh()">전체 새로고침</button>
+        <div class="realtime-box">
+          <span id="realtimeState" class="realtime-state">자동 꺼짐</span>
+          <select id="refreshInterval" title="자동 새로고침 주기">
+            <option value="1000">1초</option>
+            <option value="3000" selected>3초</option>
+            <option value="5000">5초</option>
+            <option value="10000">10초</option>
+          </select>
+          <button id="realtimeToggle" class="btn small success" type="button">실시간 시작</button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <span id="lastRefreshText" class="summary">마지막 갱신: -</span>
+        <span id="donationSummary" class="summary">0건</span>
+        <button id="downloadExcelBtn" class="btn success" onclick="downloadDonationsExcel()">엑셀 다운로드</button>
+        <button class="btn primary" onclick="openDonationModal()">후원 추가</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>ID</th><th>감지 시간</th><th class="num">금액</th><th>플레이어</th><th>태그</th><th>배정</th><th>원문</th><th>작업</th></tr></thead><tbody id="donationBody"></tbody></table></div>
+  </section>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop" onclick="backdropClose(event)"><div class="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button class="btn small" onclick="closeModal()">닫기</button></div><form id="modalForm"><div id="modalBody" class="modal-body"></div><div class="modal-foot"><button type="button" class="btn" onclick="closeModal()">취소</button><button id="modalSave" type="submit" class="btn primary">저장</button></div></form></div></div>
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script>
+let db=null;
+let players=[];
+let donations=[];
+let tags=[];
+let modalMode='';
+let editingId=null;
+let realtimeTimer=null;
+let realtimeRunning=false;
+let refreshInProgress=false;
+let refreshCount=0;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+const fmtNum=v=>new Intl.NumberFormat('ko-KR').format(Number(v||0));
+const fmtDate=v=>{if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString('ko-KR',{hour12:false});};
+const nowIso=()=>new Date().toISOString();
+function tableNames(){return{donation:$('donationTable').value.trim(),player:$('playerTable').value.trim(),tag:$('tagTable').value.trim()};}
+function toast(message,type=''){const el=document.createElement('div');el.className='toast '+type;el.textContent=message;$('toastWrap').appendChild(el);setTimeout(()=>el.remove(),3500);}
+function setConnected(on,text){$('statusDot').classList.toggle('on',on);$('statusText').textContent=text;}
+function requireDb(){if(!db){toast('먼저 Supabase에 연결하세요.','error');return false;}return true;}
+function saveSettings(){localStorage.setItem('weflabAdminConfig',JSON.stringify({url:$('supabaseUrl').value,key:$('supabaseKey').value,...tableNames()}));}
+function loadSettings(){try{const c=JSON.parse(localStorage.getItem('weflabAdminConfig')||'{}');$('supabaseUrl').value=c.url||'';$('supabaseKey').value=c.key||'';$('donationTable').value=c.donation||'weflab_donations';$('playerTable').value=c.player||'weflab_players';$('tagTable').value=c.tag||'weflab_player_tags';}catch{}}
+async function connect(){try{const url=$('supabaseUrl').value.trim(),key=$('supabaseKey').value.trim();if(!url||!key)throw new Error('Supabase URL과 Anon Key를 입력하세요.');db=supabase.createClient(url,key);setConnected(false,'연결 확인 중');const t=tableNames();const [a,b,c]=await Promise.all([db.from(t.donation).select('id',{count:'exact',head:true}),db.from(t.player).select('id',{count:'exact',head:true}),db.from(t.tag).select('id',{count:'exact',head:true})]);for(const r of [a,b,c])if(r.error)throw r.error;saveSettings();setConnected(true,'Supabase 연결됨');await loadAll();startRealtime();toast('연결 완료 · 후원 데이터 자동 조회가 시작됐습니다.','success');}catch(e){db=null;setConnected(false,'연결 실패');toast('연결 실패: '+e.message,'error');}}
+async function loadAll(silent=false){
+  if(refreshInProgress||!db)return;
+  refreshInProgress=true;
+  try{
+    await loadPlayers(silent);
+    await loadTags();
+    await loadDonations(silent);
+    updateLastRefresh();
+  }finally{
+    refreshInProgress=false;
+  }
+}
+
+async function refreshDonationDataOnly(){
+  if(refreshInProgress||!db)return;
+  refreshInProgress=true;
+  try{
+    await loadDonations(true);
+    updateLastRefresh();
+  }finally{
+    refreshInProgress=false;
+  }
+}
+async function loadPlayersAndTags(){await loadPlayers();await loadTags();renderPlayers();}
+
+async function loadPlayers(silent=false){if(!requireDb())return;const t=tableNames();if(!silent)$('playerBody').innerHTML='<tr><td colspan="7" class="loading">불러오는 중...</td></tr>';const {data,error}=await db.from(t.player).select('*').order('sort_order').order('id');if(error){toast(error.message,'error');return;}players=data||[];renderPlayers();refreshPlayerOptions();}
+function renderPlayers(){
+  const q=$('playerSearch').value.trim().toLowerCase();
+  const rows=players.filter(p=>{
+    const playerTags=tags.filter(t=>String(t.player_id)===String(p.id));
+    return !q || String(p.name).toLowerCase().includes(q) || playerTags.some(t=>String(t.tag).toLowerCase().includes(q));
+  });
+  $('playerSummary').textContent=`${rows.length}명 / 전체 ${players.length}명 · 태그 ${tags.length}개`;
+  $('playerBody').innerHTML=rows.length?rows.map(p=>{
+    const playerTags=tags.filter(t=>String(t.player_id)===String(p.id)).sort((a,b)=>(a.priority??100)-(b.priority??100));
+    const tagButtons=playerTags.map(t=>`<button class="tag-chip" title="클릭하여 태그 수정" onclick="openTagModal(${t.id})">${esc(t.tag)}</button>`).join('');
+    return `<tr>
+      <td>${p.id}</td>
+      <td><b>${esc(p.name)}</b></td>
+      <td><div class="tag-buttons">${tagButtons||'<span class="summary">등록된 태그 없음</span>'}<button class="tag-add" onclick="openTagModal(null,${p.id})">＋ 태그 추가</button></div></td>
+      <td><span class="badge ${p.is_active?'active':'inactive'}">${p.is_active?'활성':'비활성'}</span></td>
+      <td class="num">${p.sort_order??0}</td>
+      <td>${fmtDate(p.created_at)}</td>
+      <td><div class="actions"><button class="btn small" onclick="openPlayerModal(${p.id})">수정</button><button class="btn small danger" onclick="deletePlayer(${p.id})">삭제</button></div></td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="7" class="empty">플레이어가 없습니다.</td></tr>';
+}
+function refreshPlayerOptions(){}
+
+async function loadTags(){
+  if(!requireDb())return;
+  const t=tableNames();
+  const {data,error}=await db.from(t.tag).select('*').order('priority').order('id');
+  if(error){toast(error.message,'error');return;}
+  tags=data||[];
+  renderPlayers();
+}
+
+async function loadDonations(silent=false){
+  if(!requireDb())return;
+  const t=tableNames();
+  const wrap=$('donationBody')?.closest('.table-wrap');
+  const savedScrollTop=wrap?.scrollTop||0;
+  const savedScrollLeft=wrap?.scrollLeft||0;
+  if(!silent)$('donationBody').innerHTML='<tr><td colspan="8" class="loading">불러오는 중...</td></tr>';
+  const limit=Number($('donationLimit').value||300);
+  const {data,error}=await db.from(t.donation).select('*').order('id',{ascending:false}).limit(limit);
+  if(error){toast(error.message,'error');return;}
+  donations=data||[];
+  renderDonations();
+  if(wrap){
+    wrap.scrollTop=savedScrollTop;
+    wrap.scrollLeft=savedScrollLeft;
+  }
+}
+function renderDonations(){
+  const q=$('donationSearch').value.trim().toLowerCase();
+  const rows=donations.filter(d=>!q||[d.id,d.amount,d.player_name,d.matched_tag,d.donation_text,d.assignment_type].some(v=>String(v??'').toLowerCase().includes(q)));
+  const total=rows.reduce((sum,d)=>sum+Number(d.amount||0),0);
+  $('donationSummary').textContent=`${rows.length}건 · 합계 ${fmtNum(total)}개`;
+
+  $('donationBody').innerHTML=rows.length?rows.map(d=>{
+    const isMinus=d.rankscore_excluded===true;
+    const rankButton=d.player_id
+      ? `<button class="btn small ${isMinus?'rank-restore':'rank-minus'}" onclick="toggleRankMinus(${d.id})">${isMinus?'복구':'마이너스'}</button>`
+      : `<button class="btn small" disabled title="미배정 후원">마이너스</button>`;
+
+    return `<tr><td>${d.id}</td><td class="nowrap">${esc(d.detected_at_text||fmtDate(d.detected_at))}</td><td class="num"><b>${fmtNum(d.amount)}</b></td><td>${esc(d.player_name||'미배정')}</td><td>${esc(d.matched_tag||'')}</td><td><span class="badge ${esc(d.assignment_type||'unmatched')}">${esc(d.assignment_type||'unmatched')}</span></td><td class="text-cell" title="${esc(d.donation_text||'')}">${esc(String(d.donation_text||'').replace(/\n/g,' / '))}</td><td><div class="actions">${rankButton}<button class="btn small" onclick="openDonationModal(${d.id})">수정</button><button class="btn small danger" onclick="deleteDonation(${d.id})">삭제</button></div></td></tr>`;
+  }).join(''):'<tr><td colspan="8" class="empty">후원 데이터가 없습니다.</td></tr>';
+}
+
+async function toggleRankMinus(donationId){
+  if(!requireDb())return;
+  const donation=donations.find(d=>d.id===donationId);
+  if(!donation)return toast('후원 데이터를 찾을 수 없습니다.','error');
+  if(!donation.player_id)return toast('플레이어가 배정되지 않은 후원입니다.','error');
+
+  const isMinus=donation.rankscore_excluded===true;
+  const message=isMinus
+    ? `${donation.player_name||'플레이어'}의 ${fmtNum(donation.amount)}개 랭크점수를 복구할까요?`
+    : `${donation.player_name||'플레이어'}의 ${fmtNum(donation.amount)}개를 랭크점수에서 마이너스로 바꿀까요?`;
+  if(!confirm(message+'\n\n기여도(score)는 변경되지 않습니다.'))return;
+
+  try{
+    const {data,error}=await db.rpc('toggle_donation_rankscore_minus',{p_donation_id:donationId});
+    if(error)throw error;
+    const result=Array.isArray(data)?data[0]:data;
+    toast(result?.is_minus?'랭크점수에 마이너스로 반영했습니다.':'랭크점수를 복구했습니다.','success');
+    await loadDonations();
+  }catch(error){
+    toast('랭크점수 변경 실패: '+error.message,'error');
+  }
+}
+
+
+async function fetchAllDonationsForExcel(){
+  if(!requireDb())return null;
+  const table=tableNames().donation;
+  const pageSize=1000;
+  let from=0;
+  const all=[];
+
+  while(true){
+    const {data,error}=await db
+      .from(table)
+      .select('*')
+      .order('id',{ascending:true})
+      .range(from,from+pageSize-1);
+
+    if(error)throw error;
+    const rows=data||[];
+    all.push(...rows);
+    if(rows.length<pageSize)break;
+    from+=pageSize;
+  }
+  return all;
+}
+
+function excelSafeValue(value){
+  if(value===null||value===undefined)return '';
+  if(typeof value==='object')return JSON.stringify(value);
+  return value;
+}
+
+async function downloadDonationsExcel(){
+  if(!requireDb())return;
+  if(typeof XLSX==='undefined'){
+    toast('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.','error');
+    return;
+  }
+
+  const button=$('downloadExcelBtn');
+  const originalText=button?.textContent||'엑셀 다운로드';
+  if(button){button.disabled=true;button.textContent='데이터 조회 중...';}
+
+  try{
+    const allRows=await fetchAllDonationsForExcel();
+    if(!allRows)return;
+    if(!allRows.length){toast('다운로드할 후원 데이터가 없습니다.','error');return;}
+
+    const preferredColumns=[
+      'id','event_id','detected_at','detected_at_text','detected_timestamp_ms',
+      'amount','player_id','player_name','matched_tag','assignment_type',
+      'assignment_note','rankscore_excluded','donation_text','source','assigned_at',
+      'created_at','updated_at'
+    ];
+    const columnSet=new Set();
+    allRows.forEach(row=>Object.keys(row||{}).forEach(key=>columnSet.add(key)));
+    const columns=[
+      ...preferredColumns.filter(key=>columnSet.has(key)),
+      ...[...columnSet].filter(key=>!preferredColumns.includes(key)).sort()
+    ];
+
+    const headerNames={
+      id:'ID',event_id:'이벤트 ID',detected_at:'감지 시간',detected_at_text:'감지 시간(표시)',
+      detected_timestamp_ms:'감지 타임스탬프(ms)',amount:'금액',player_id:'플레이어 ID',
+      player_name:'플레이어',matched_tag:'일치 태그',assignment_type:'배정 유형',
+      assignment_note:'배정 메모',rankscore_excluded:'랭크점수 제외',donation_text:'후원 원문',
+      source:'출처',assigned_at:'배정 시간',created_at:'생성일',updated_at:'수정일'
+    };
+
+    const exportRows=allRows.map(row=>{
+      const item={};
+      columns.forEach(key=>{item[headerNames[key]||key]=excelSafeValue(row[key]);});
+      return item;
+    });
+
+    const worksheet=XLSX.utils.json_to_sheet(exportRows,{header:columns.map(key=>headerNames[key]||key)});
+    worksheet['!autofilter']={ref:worksheet['!ref']};
+    worksheet['!freeze']={xSplit:0,ySplit:1};
+    worksheet['!cols']=columns.map(key=>{
+      if(['donation_text','assignment_note'].includes(key))return {wch:45};
+      if(['detected_at','detected_at_text','assigned_at','created_at','updated_at'].includes(key))return {wch:22};
+      if(['event_id','matched_tag','player_name'].includes(key))return {wch:20};
+      return {wch:15};
+    });
+
+    const workbook=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook,worksheet,'후원 데이터');
+
+    const now=new Date();
+    const z=n=>String(n).padStart(2,'0');
+    const fileName=`후원데이터_${now.getFullYear()}${z(now.getMonth()+1)}${z(now.getDate())}_${z(now.getHours())}${z(now.getMinutes())}${z(now.getSeconds())}.xlsx`;
+    XLSX.writeFile(workbook,fileName,{compression:true});
+    toast(`전체 ${fmtNum(allRows.length)}건을 엑셀로 다운로드했습니다.`,'success');
+  }catch(error){
+    console.error('엑셀 다운로드 실패:',error);
+    toast('엑셀 다운로드 실패: '+error.message,'error');
+  }finally{
+    if(button){button.disabled=false;button.textContent=originalText;}
+  }
+}
+
+function updateLastRefresh(){
+  const el=$('lastRefreshText');
+  if(!el)return;
+  refreshCount+=1;
+  el.textContent='마지막 갱신: '+new Date().toLocaleTimeString('ko-KR',{hour12:false})+` · ${refreshCount}회`;
+}
+
+async function manualRefresh(){
+  if(!requireDb())return;
+  await loadAll();
+  toast('최신 데이터로 갱신했습니다.','success');
+}
+
+function stopRealtime(){
+  if(realtimeTimer){
+    clearTimeout(realtimeTimer);
+    realtimeTimer=null;
+  }
+  realtimeRunning=false;
+  const state=$('realtimeState');
+  const button=$('realtimeToggle');
+  if(state){
+    state.textContent='자동 꺼짐';
+    state.classList.remove('on');
+  }
+  if(button)button.textContent='자동 조회 시작';
+}
+
+function scheduleNextRefresh(){
+  if(!realtimeRunning||!db)return;
+  const interval=Math.max(1000,Number($('refreshInterval')?.value||3000));
+  realtimeTimer=setTimeout(async()=>{
+    if(!realtimeRunning||!db)return;
+    try{
+      await refreshDonationDataOnly();
+    }catch(error){
+      console.error('자동 새로고침 실패:',error);
+      const state=$('realtimeState');
+      if(state)state.textContent='갱신 오류 · 재시도 중';
+    }finally{
+      scheduleNextRefresh();
+    }
+  },interval);
+}
+
+function startRealtime(){
+  if(!requireDb())return;
+  stopRealtime();
+  realtimeRunning=true;
+  const interval=Math.max(1000,Number($('refreshInterval')?.value||3000));
+  const state=$('realtimeState');
+  const button=$('realtimeToggle');
+  if(state){
+    state.textContent=`데이터 조회 ${interval/1000}초 · 작동 중`;
+    state.classList.add('on');
+  }
+  if(button)button.textContent='자동 조회 중지';
+  scheduleNextRefresh();
+}
+
+function toggleRealtime(){
+  if(realtimeRunning)stopRealtime();
+  else startRealtime();
+}
+
+function openModal(title,mode,id=null){modalMode=mode;editingId=id;$('modalTitle').textContent=title;$('modalBackdrop').classList.add('open');}
+function closeModal(){$('modalBackdrop').classList.remove('open');$('modalBody').innerHTML='';editingId=null;modalMode='';}
+function backdropClose(e){if(e.target===$('modalBackdrop'))closeModal();}
+function playerSelectOptions(selected){return '<option value="">미배정</option>'+players.map(p=>`<option value="${p.id}" ${String(selected)===String(p.id)?'selected':''}>${esc(p.name)}${p.is_active?'':' (비활성)'}</option>`).join('');}
+function openDonationModal(id=null){if(!requireDb())return;const d=id?donations.find(x=>x.id===id):null;openModal(id?'후원 수정':'후원 추가','donation',id);$('modalBody').innerHTML=`<div class="form-grid"><div class="field"><label>금액 *</label><input id="mAmount" type="number" min="0" required value="${d?.amount??''}"></div><div class="field"><label>플레이어</label><select id="mPlayer">${playerSelectOptions(d?.player_id)}</select></div><div class="field"><label>감지 시간</label><input id="mDetectedAt" type="datetime-local" step="0.001" value="${toLocalInput(d?.detected_at)}"></div><div class="field"><label>배정 유형</label><select id="mAssign"><option value="unmatched" ${(d?.assignment_type||'unmatched')==='unmatched'?'selected':''}>unmatched</option><option value="auto" ${d?.assignment_type==='auto'?'selected':''}>auto</option><option value="manual" ${d?.assignment_type==='manual'?'selected':''}>manual</option></select></div><div class="field"><label>일치 태그</label><input id="mMatchedTag" value="${esc(d?.matched_tag||'')}"></div><div class="field"><label>출처</label><input id="mSource" value="${esc(d?.source||'weflab')}"></div><div class="field full"><label>후원 원문 *</label><textarea id="mText" rows="5" required>${esc(d?.donation_text||'')}</textarea></div><div class="field full"><label>배정 메모</label><input id="mNote" value="${esc(d?.assignment_note||'')}"></div></div>`;}
+function openPlayerModal(id=null){if(!requireDb())return;const p=id?players.find(x=>x.id===id):null;openModal(id?'플레이어 수정':'플레이어 추가','player',id);$('modalBody').innerHTML=`<div class="form-grid"><div class="field"><label>플레이어 이름 *</label><input id="mName" required value="${esc(p?.name||'')}"></div><div class="field"><label>정렬 순서</label><input id="mSort" type="number" value="${p?.sort_order??0}"></div><div class="field full"><label><input id="mActive" type="checkbox" ${p?.is_active!==false?'checked':''}> 활성 상태</label><div class="help">비활성화하면 자동 태그 배정 대상에서 제외됩니다.</div></div>${id?'<div class="full danger-zone">플레이어 이름을 바꾸면 기존 후원 데이터의 player_name 문자열은 자동으로 바뀌지 않습니다. 이 관리자 페이지에서 저장할 때 기존 후원 데이터도 함께 갱신할 수 있습니다.</div>':''}</div>`;}
+function openTagModal(id=null,selectedPlayerId=null){
+  if(!requireDb())return;
+  if(!players.length){toast('먼저 플레이어를 추가하세요.','error');return;}
+  const x=id?tags.find(v=>v.id===id):null;
+  const initialPlayerId=x?.player_id??selectedPlayerId??players[0]?.id;
+  openModal(id?'태그 수정':'태그 추가','tag',id);
+  $('modalBody').innerHTML=`<div class="form-grid"><div class="field"><label>플레이어 *</label><select id="mTagPlayer" required>${players.map(p=>`<option value="${p.id}" ${String(initialPlayerId)===String(p.id)?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div><div class="field"><label>태그 *</label><input id="mTag" required value="${esc(x?.tag||'')}"></div><div class="field"><label>일치 방식</label><select id="mMatch"><option value="exact" ${x?.match_type!=='contains'?'selected':''}>정확히 일치</option><option value="contains" ${x?.match_type==='contains'?'selected':''}>원문에 포함</option></select></div><div class="field"><label>우선순위</label><input id="mPriority" type="number" value="${x?.priority??100}"></div><div class="field full"><label><input id="mTagActive" type="checkbox" ${x?.is_active!==false?'checked':''}> 활성 상태</label></div>${id?`<div class="field full"><button type="button" class="btn danger" onclick="deleteTagFromModal(${id})">이 태그 삭제</button></div>`:''}</div>`;
+}
+async function deleteTagFromModal(id){closeModal();await deleteTag(id);}
+function toLocalInput(v){if(!v)return '';const d=new Date(v);if(Number.isNaN(d.getTime()))return '';const z=n=>String(n).padStart(2,'0'),ms=String(d.getMilliseconds()).padStart(3,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}.${ms}`;}
+
+$('modalForm').addEventListener('submit',async e=>{e.preventDefault();if(!requireDb())return;$('modalSave').disabled=true;try{if(modalMode==='donation')await saveDonation();if(modalMode==='player')await savePlayer();if(modalMode==='tag')await saveTag();closeModal();toast('저장했습니다.','success');}catch(err){toast('저장 실패: '+err.message,'error');}finally{$('modalSave').disabled=false;}});
+async function saveDonation(){const t=tableNames(),pid=$('mPlayer').value,player=players.find(p=>String(p.id)===pid),det=$('mDetectedAt').value?new Date($('mDetectedAt').value):new Date();const assignment=pid?$('mAssign').value:'unmatched';const payload={amount:Number($('mAmount').value),donation_text:$('mText').value,detected_at:det.toISOString(),detected_at_text:det.toLocaleString('sv-SE',{hour12:false}).replace(',',''),detected_timestamp_ms:det.getTime(),source:$('mSource').value.trim()||'weflab',player_id:player?.id||null,player_name:player?.name||null,matched_tag:$('mMatchedTag').value.trim()||null,assignment_type:assignment,assignment_note:$('mNote').value.trim()||null,assigned_at:pid?nowIso():null};if(!editingId)payload.event_id='manual-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);const q=editingId?db.from(t.donation).update(payload).eq('id',editingId):db.from(t.donation).insert(payload);const {error}=await q;if(error)throw error;await loadDonations();}
+async function savePlayer(){const t=tableNames(),old=editingId?players.find(p=>p.id===editingId):null;const payload={name:$('mName').value.trim(),sort_order:Number($('mSort').value||0),is_active:$('mActive').checked};if(!payload.name)throw new Error('플레이어 이름을 입력하세요.');const q=editingId?db.from(t.player).update(payload).eq('id',editingId):db.from(t.player).insert(payload);const {error}=await q;if(error)throw error;if(editingId&&old&&old.name!==payload.name){const r=await db.from(t.donation).update({player_name:payload.name}).eq('player_id',editingId);if(r.error)throw r.error;}await loadPlayers();await Promise.all([loadTags(),loadDonations()]);}
+async function saveTag(){const t=tableNames(),payload={player_id:Number($('mTagPlayer').value),tag:$('mTag').value.trim(),match_type:$('mMatch').value,priority:Number($('mPriority').value||100),is_active:$('mTagActive').checked};if(!payload.tag)throw new Error('태그를 입력하세요.');const q=editingId?db.from(t.tag).update(payload).eq('id',editingId):db.from(t.tag).insert(payload);const {error}=await q;if(error)throw error;await loadTags();}
+
+async function deleteDonation(id){if(!confirm(`후원 데이터 ID ${id}를 삭제할까요?`))return;const {error}=await db.from(tableNames().donation).delete().eq('id',id);if(error)return toast(error.message,'error');toast('삭제했습니다.','success');await loadDonations();}
+async function deleteTag(id){if(!confirm(`태그 ID ${id}를 삭제할까요?`))return;const {error}=await db.from(tableNames().tag).delete().eq('id',id);if(error)return toast(error.message,'error');toast('삭제했습니다.','success');await loadTags();}
+async function deletePlayer(id){const p=players.find(x=>x.id===id);if(!confirm(`플레이어 '${p?.name||id}'를 삭제할까요?\n연결된 태그는 함께 삭제되고, 기존 후원은 미배정 상태가 될 수 있습니다.`))return;const t=tableNames();const {error}=await db.from(t.player).delete().eq('id',id);if(error)return toast(error.message,'error');await db.from(t.donation).update({player_name:null,matched_tag:null,assignment_type:'unmatched',assignment_note:'관리자에서 플레이어 삭제',assigned_at:null}).is('player_id',null).eq('player_name',p?.name||'');toast('플레이어를 삭제했습니다.','success');await loadAll();}
+
+$('connectBtn').addEventListener('click',connect);
+$('donationSearch').addEventListener('input',renderDonations);
+$('playerSearch').addEventListener('input',renderPlayers);
+$('donationLimit').addEventListener('change',loadDonations);
+$('realtimeToggle').addEventListener('click',toggleRealtime);
+$('refreshInterval').addEventListener('change',()=>{
+  if(realtimeRunning)startRealtime();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+window.addEventListener('beforeunload',stopRealtime);
+loadSettings();
+</script>
+</body>
+</html>
