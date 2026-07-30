@@ -71,6 +71,7 @@
         <span id="lastRefreshText" class="summary">마지막 갱신: -</span>
         <span id="donationSummary" class="summary">0건</span>
         <button id="downloadExcelBtn" class="btn success" onclick="downloadDonationsExcel()">엑셀 다운로드</button>
+        <button id="deleteAllDonationsBtn" class="btn danger" onclick="deleteAllDonations()">목록 전체 삭제</button>
         <button class="btn primary" onclick="openDonationModal()">후원 추가</button>
       </div>
     </div>
@@ -314,6 +315,65 @@ async function downloadDonationsExcel(){
     toast('엑셀 다운로드 실패: '+error.message,'error');
   }finally{
     if(button){button.disabled=false;button.textContent=originalText;}
+  }
+}
+
+
+async function deleteAllDonations(){
+  if(!requireDb())return;
+
+  const table=tableNames().donation;
+
+  const firstConfirm=confirm(
+    `정말로 '${table}' 테이블의 후원 데이터를 전부 삭제할까요?\n\n`+
+    `이 작업은 되돌릴 수 없습니다.\n`+
+    `플레이어와 태그 데이터는 삭제되지 않습니다.`
+  );
+  if(!firstConfirm)return;
+
+  const typed=prompt(
+    `전체 삭제를 진행하려면 아래 입력창에 정확히 입력하세요.\n\n전체삭제`
+  );
+
+  if(typed!=='전체삭제'){
+    if(typed!==null)toast('확인 문구가 일치하지 않아 삭제를 취소했습니다.','error');
+    return;
+  }
+
+  const button=$('deleteAllDonationsBtn');
+  const originalText=button?.textContent||'목록 전체 삭제';
+  const wasRealtimeRunning=realtimeRunning;
+
+  if(button){
+    button.disabled=true;
+    button.textContent='전체 삭제 중...';
+  }
+
+  if(wasRealtimeRunning)stopRealtime();
+
+  try{
+    const {error}=await db
+      .from(table)
+      .delete()
+      .not('id','is',null);
+
+    if(error)throw error;
+
+    donations=[];
+    renderDonations();
+    updateLastRefresh();
+
+    toast(`'${table}' 테이블의 후원 데이터를 모두 삭제했습니다.`,'success');
+  }catch(error){
+    console.error('전체 삭제 실패:',error);
+    toast('전체 삭제 실패: '+error.message,'error');
+  }finally{
+    if(button){
+      button.disabled=false;
+      button.textContent=originalText;
+    }
+
+    if(wasRealtimeRunning&&db)startRealtime();
   }
 }
 
